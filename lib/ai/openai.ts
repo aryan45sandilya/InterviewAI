@@ -20,7 +20,7 @@ export async function transcribeAudio(
   filename: string = "audio.webm"
 ): Promise<TranscriptionResult> {
   const openai = getOpenAI();
-  const file = new File([audioBuffer], filename, { type: "audio/webm" });
+  const file = new File([new Uint8Array(audioBuffer)], filename, { type: "audio/webm" });
 
   const transcription = await openai.audio.transcriptions.create({
     file,

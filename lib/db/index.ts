@@ -1,9 +1,11 @@
 import { neon } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-http";
+import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
 import * as schema from "./schema";
 
 // Lazy initialization - only connects when first used at runtime
-let _db: ReturnType<typeof drizzle> | null = null;
+type Database = NeonHttpDatabase<typeof schema>;
+
+let _db: Database | null = null;
 
 function getDb() {
   if (!_db) {
@@ -15,10 +17,10 @@ function getDb() {
   return _db;
 }
 
-export const db = new Proxy({} as ReturnType<typeof drizzle>, {
+export const db = new Proxy({} as Database, {
   get(_, prop) {
-    return (getDb() as Record<string | symbol, unknown>)[prop];
+    return Reflect.get(getDb(), prop);
   },
 });
 
-export type Database = typeof db;
+export type { Database };

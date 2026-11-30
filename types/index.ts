@@ -97,7 +97,7 @@ export const EmotionDataSchema = z.object({
 });
 
 export const CodeExecutionSchema = z.object({
-  code: z.string(),
+  code: z.string().min(1).max(50_000),
   language: z.enum([
     "javascript",
     "typescript",
