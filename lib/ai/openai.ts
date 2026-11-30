@@ -1,5 +1,4 @@
 import OpenAI from "openai";
-import { Readable } from "stream";
 
 // Lazy init - only throws at runtime when actually used
 function getOpenAI() {
