@@ -45,8 +45,8 @@ InterviewAI simulates real job interviews end-to-end. You answer questions by vo
 **Prerequisites:** Node.js 18+, a Neon (or any PostgreSQL) database, and API keys for Clerk, Google Gemini, and OpenAI.
 
 ```bash
-git clone https://github.com/aryan45sandilya/AI-MOCK-INTERVIEW-PLATFORM.git
-cd AI-MOCK-INTERVIEW-PLATFORM
+git clone https://github.com/aryan45sandilya/InterviewAI.git
+cd InterviewAI
 npm install
 cp .env.example .env.local   # fill in your keys
 npm run db:push
@@ -76,7 +76,7 @@ NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/dashboard
 GOOGLE_GENERATIVE_AI_API_KEY=...
 OPENAI_API_KEY=sk-...
 
-# Code execution (optional)
+# Code execution (required for the Run button)
 RAPIDAPI_KEY=...
 
 # App

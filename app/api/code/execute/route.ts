@@ -23,9 +23,15 @@ export async function POST(req: NextRequest) {
     const data = CodeExecutionSchema.parse(body);
     const rapidApiKey = process.env.RAPIDAPI_KEY;
 
-    // Judge0 via RapidAPI when key present
-    if (rapidApiKey) {
-      const langId = LANGUAGE_IDS[data.language] ?? 63;
+    if (!rapidApiKey?.trim()) {
+      return NextResponse.json(
+        { error: "Code execution is temporarily unavailable. Please try again later." },
+        { status: 503 }
+      );
+    }
+
+    const signal = AbortSignal.timeout(15_000);
+    try {
       const res = await fetch(
         "https://judge0-ce.p.rapidapi.com/submissions?base64_encoded=false&wait=true",
         {
@@ -33,46 +39,45 @@ export async function POST(req: NextRequest) {
           headers: {
             "Content-Type": "application/json",
             "X-RapidAPI-Host": "judge0-ce.p.rapidapi.com",
-            "X-RapidAPI-Key": rapidApiKey,
+            "X-RapidAPI-Key": rapidApiKey.trim(),
           },
-          body: JSON.stringify({ source_code: data.code, language_id: langId, stdin: "" }),
+          body: JSON.stringify({
+            source_code: data.code,
+            language_id: LANGUAGE_IDS[data.language],
+            stdin: "",
+            cpu_time_limit: 2,
+            wall_time_limit: 5,
+            memory_limit: 128_000,
+            max_file_size: 64,
+            enable_network: false,
+          }),
+          signal,
+          cache: "no-store",
         }
       );
+
+      if (!res.ok) {
+        return NextResponse.json(
+          { error: "The code runner is temporarily unavailable. Please try again later." },
+          { status: 502 }
+        );
+      }
+
       const result = await res.json();
       if (result.status?.id === 3) {
         return NextResponse.json({ output: result.stdout || "(no output)", time: result.time });
       }
-      return NextResponse.json({ error: result.stderr || result.compile_output || "Execution failed" });
+      return NextResponse.json({
+        error: result.stderr || result.compile_output || result.status?.description || "Execution failed",
+      });
+    } catch {
+      const error = signal.aborted
+        ? "The code runner timed out. Please try again."
+        : "The code runner is temporarily unavailable. Please try again later.";
+      return NextResponse.json({ error }, { status: signal.aborted ? 504 : 502 });
     }
-
-    // Sandboxed JS fallback
-    if (data.language === "javascript") {
-      const forbidden = ["require(", "import(", "process.env", "child_process", "__dirname", "eval("];
-      if (forbidden.some((f) => data.code.includes(f))) {
-        return NextResponse.json({ error: "Code contains restricted operations" });
-      }
-      try {
-        const logs: string[] = [];
-        const fn = new Function(
-          "console",
-          `"use strict";\ntry{\n${data.code}\n}catch(e){console.error(e.message);}`
-        );
-        fn({
-          log: (...a: unknown[]) => logs.push(a.map(String).join(" ")),
-          error: (...a: unknown[]) => logs.push("[error] " + a.join(" ")),
-          warn: (...a: unknown[]) => logs.push("[warn] " + a.join(" ")),
-        });
-        return NextResponse.json({ output: logs.join("\n") || "(no output)" });
-      } catch (e) {
-        return NextResponse.json({ error: e instanceof Error ? e.message : "Runtime error" });
-      }
-    }
-
-    return NextResponse.json({
-      output: `[Demo] ${data.language} code received.\nAdd RAPIDAPI_KEY to .env.local for live execution.`,
-    });
   } catch (error) {
-    if (error instanceof ZodError) {
+    if (error instanceof ZodError || error instanceof SyntaxError) {
       return NextResponse.json({ error: "Validation failed" }, { status: 400 });
     }
     console.error("[POST /api/code/execute]", error);
