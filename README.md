@@ -156,3 +156,7 @@ npm run db:studio     # Drizzle Studio
 ## Author
 
 **Aryan Sandilya** — [github.com/aryan45sandilya](https://github.com/aryan45sandilya)
+
+## File organization
+
+The API Dockerfile is alongside its server in `server/Dockerfile`. The root Dockerfile builds the Next.js application; Compose refers to each image explicitly. Application routes, shared components, libraries and tests keep their existing boundaries.
