@@ -31,7 +31,7 @@ services:
   api-server:
     build:
       context: .
-      dockerfile: Dockerfile.server
+      dockerfile: server/Dockerfile
     container_name: interview-ai-server
     ports:
       - "3001:3001"
